@@ -58,6 +58,7 @@ function initLanding() {
 const PRICING_GROUPS = Object.freeze({
   NONE: "NONE",
   BRANDED_SHIRTS: "BRANDED_SHIRTS",
+  BOYSHORTS: "BOYSHORTS",
   BOXERS_STANDARD: "BOXERS_STANDARD",
   BOXERS_PREMIUM: "BOXERS_PREMIUM",
   TANK_STANDARD: "TANK_STANDARD",
@@ -176,6 +177,18 @@ function showNovemberSalePopup() {
 }
 
 const PRICING_RULES = Object.freeze({
+  BOYSHORTS: {
+    label: "Boyshorts",
+    minimum: 1,
+    orderMinimum: 10,
+    unit: "pcs",
+    tiers: [
+      { min: 10, max: 19, price: 38, label: "10–19 total pcs" },
+      { min: 20, max: 49, price: 35, label: "20–49 total pcs" },
+      { min: 50, max: 99, price: 33, label: "50–99 total pcs" },
+      { min: 100, max: Infinity, price: 31, label: "100+ total pcs" }
+    ]
+  },
   BRANDED_SHIRTS: {
     label: "Branded Shirts",
     minimum: 1,
@@ -276,6 +289,7 @@ function normalizeCategoryName(category = "") {
   if (c.includes("EARRING") && c.includes("BUNDLE")) return "EARRINGS BUNDLES";
   if (c.includes("TANK")) return "TANK TOPS";
 
+  if (c === "BOYSHORTS") return "BOYSHORTS";
   if (c.includes("BOXER")) return "BOXERS";
   if (c.includes("EARRING") || c.includes("EAR RING") || c.includes("ICE OUT") || c.includes("ICED OUT")) return "EARRINGS";
   if (c.includes("CRYSTAL") && c.includes("CASE")) return "CRYSTAL CASE";
@@ -313,6 +327,8 @@ function earringCaseLabel(prod) {
 }
 
 function inferPricingGroup(prod = {}) {
+  // Keep this category independent of boxers and compatible with existing API pricing enums.
+  if (normalizeCategoryName(prod?.category) === "BOYSHORTS") return PRICING_GROUPS.BOYSHORTS;
   const caseOption = getEarringCase(prod);
   if (caseOption) return caseOption === "no_case" ? PRICING_GROUPS.EARRINGS_NO_CASE : PRICING_GROUPS.EARRINGS;
   // Apply shirt tiers to existing and new branded shirts, including stored NONE rows.
@@ -1734,6 +1750,43 @@ function initAdmin() {
     });
   }
 
+  const importBoyshortsBtn = $('#importBoyshortsBtn');
+  importBoyshortsBtn?.addEventListener('click', async () => {
+    const status = $('#boyshortImportStatus');
+    const sizes = String($('#boyshortImportSizes')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (!confirm('Publish the 11 Boyshorts designs as available for sale? Sizes: ' + (sizes.join(', ') || 'No size selection') + '. Confirm stock and sizes before continuing. Existing matching SKUs will be skipped.')) return;
+    importBoyshortsBtn.disabled = true;
+    let created = 0, skipped = 0;
+    try {
+      const { data: sessionData } = await sb.auth.getSession();
+      if (!sessionData?.session) throw new Error('Please log in first.');
+      const { data: existing, error: listError } = await sb.listProducts(true);
+      if (listError || !Array.isArray(existing)) throw new Error(listError?.message || 'Could not load catalog.');
+      const variants = [["CK – Gray","ck-gray.webp"],["CK – Pink","ck-pink.webp"],["CK – Royal Blue","ck-royal-blue.webp"],["Jordan – Gray","jordan-gray-white-waistband.webp"],["Jordan – Star Print Red","jordan-star-print-red-waistband.webp"],["Jordan – Star Print White","jordan-star-print-white-waistband.webp"],["Lacoste – Light Blue","lacoste-light-blue-green-waistband.webp"],["Pro Club – Navy","pro-club-navy.webp"],["Pro Club – Pink","pro-club-pink.webp"],["Supreme – Black","supreme-black-red-waistband.webp"],["Supreme – Light Blue","supreme-light-blue-red-waistband.webp"]];
+      for (const [index, [name, filename]] of variants.entries()) {
+        const code = 'BS' + String(index + 1).padStart(2, '0');
+        const image = new URL('./images/replacements/tanks/' + filename, location.href).href;
+        const match = existing.find(p => [p.sku, p.code].some(v => String(v || '').trim().toUpperCase() === code));
+        if (match) {
+          if (normalizeCategoryName(match.category) !== 'BOYSHORTS' || match.name !== name) throw new Error('SKU conflict: ' + code);
+          skipped++;
+          continue;
+        }
+        const check = await fetch(image, { method: 'HEAD', cache: 'no-store' });
+        if (!check.ok || !String(check.headers.get('content-type') || '').startsWith('image/')) throw new Error('Image not available: ' + filename);
+        status.textContent = 'Publishing ' + code + '…';
+        const { error } = await sb.createProduct({ name, code, sku: code, category: 'BOYSHORTS', price: 38, pricing_group: 'NONE', sizes, status: 'active', sold_out: false, images: [image], image_url: image });
+        if (error) throw new Error(code + ': ' + error.message);
+        created++;
+      }
+      status.textContent = 'Finished: ' + created + ' published, ' + skipped + ' already present.';
+      await loadAdminProducts();
+    } catch (e) {
+      status.textContent = 'Stopped: ' + (e?.message || e) + '. ' + created + ' published, ' + skipped + ' skipped. You can retry safely.';
+      await loadAdminProducts();
+    } finally { importBoyshortsBtn.disabled = false; }
+  });
+
   createProductBtn?.addEventListener('click', async () => {
     const { data: sessionData } = await sb.auth.getSession();
     if (!sessionData?.session) return setMsg('Please log in first.', true);
@@ -1743,7 +1796,7 @@ function initAdmin() {
     const code = (aCode?.value || '').trim();
     const sku = (aSku?.value || '').trim();
     const category = (aCategory?.value || 'Earrings');
-    const pricing_group = normalizeCategoryName(category) === 'BUSINESS BUNDLES' ? 'NONE' : normalizePricingGroup(aPricingGroup?.value || 'NONE');
+    const pricing_group = ['BUSINESS BUNDLES', 'BOYSHORTS'].includes(normalizeCategoryName(category)) ? 'NONE' : normalizePricingGroup(aPricingGroup?.value || 'NONE');
     const description = (aDescription?.value || '').trim();
     if (description.length > 5000) return setMsg('Description must be 5,000 characters or fewer.', true);
     const sizes = String(aSizes?.value || '')

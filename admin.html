@@ -49,6 +49,7 @@
           <option value="Earrings">Earrings</option>
           <option value="Skull Caps">Skull Caps</option>
           <option value="Boxers">Boxers</option>
+          <option value="BOYSHORTS">BOYSHORTS</option>
           <option value="RINGS">RINGS</option>
           <option value="Caps">Caps</option>
           <option value="PODS">PODS</option>
@@ -110,6 +111,15 @@
 
       <button id="createProductBtn" class="btn btn--solid btn--wide" type="button">Create product</button>
       <div id="adminMsg" class="adminMsg"></div>
+    </section>
+
+    <section class="adminCard">
+      <h3 class="adminCard__title">Import Boyshorts collection</h3>
+      <p class="adminSub">11 individual designs, BS01–BS11. Mixed designs: ₱38 (10+), ₱35 (20+), ₱33 (50+), ₱31 (100+). Minimum 10 total pieces.</p>
+      <label for="boyshortImportSizes">Available sizes (comma-separated; leave blank only if no size selection is needed)</label>
+      <input id="boyshortImportSizes" class="input" placeholder="e.g. Free Size or S,M,L" />
+      <button id="importBoyshortsBtn" class="btn btn--solid btn--wide" type="button">Publish 11 boyshort designs</button>
+      <div id="boyshortImportStatus" class="adminMsg" role="status"></div>
     </section>
 
     <section class="adminCard">
