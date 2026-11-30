@@ -1754,8 +1754,8 @@ function initAdmin() {
   importBoyshortsBtn?.addEventListener('click', async () => {
     const status = $('#boyshortImportStatus');
     const sizes = String($('#boyshortImportSizes')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (!confirm('Publish the 11 Boyshorts designs as available for sale? Sizes: ' + (sizes.join(', ') || 'No size selection') + '. Confirm stock and sizes before continuing. Existing matching SKUs will be skipped.')) return;
     importBoyshortsBtn.disabled = true;
+    status.textContent = 'Checking admin session and catalog…';
     let created = 0, skipped = 0;
     try {
       const { data: sessionData } = await sb.auth.getSession();
