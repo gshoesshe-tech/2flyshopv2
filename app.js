@@ -277,6 +277,8 @@ const PRICING_RULES = Object.freeze({
   }
 });
 
+// Canonical Boyshorts design codes: existing boxer prefixes plus the BS suffix.
+const BOYSHORT_VARIANTS = Object.freeze([{"name":"CK – Gray","filename":"ck-gray.webp","code":"CK-OG-G-BS","legacy":"BS01"},{"name":"CK – Pink","filename":"ck-pink.webp","code":"CK-OG-P-BS","legacy":"BS02"},{"name":"CK – Royal Blue","filename":"ck-royal-blue.webp","code":"CK-OG-RB-BS","legacy":"BS03"},{"name":"Jordan – Gray","filename":"jordan-gray-white-waistband.webp","code":"JW-G-BS","legacy":"BS04"},{"name":"Jordan – Star Print Red","filename":"jordan-star-print-red-waistband.webp","code":"JR-B-STAR-BS","legacy":"BS05"},{"name":"Jordan – Star Print White","filename":"jordan-star-print-white-waistband.webp","code":"JW-B-STAR-BS","legacy":"BS06"},{"name":"Lacoste – Light Blue","filename":"lacoste-light-blue-green-waistband.webp","code":"L-LB-BS","legacy":"BS07"},{"name":"Pro Club – Navy","filename":"pro-club-navy.webp","code":"PC-NB-BS","legacy":"BS08"},{"name":"Pro Club – Pink","filename":"pro-club-pink.webp","code":"PC-P-BS","legacy":"BS09"},{"name":"Supreme – Black","filename":"supreme-black-red-waistband.webp","code":"SRG-B-BS","legacy":"BS10"},{"name":"Supreme – Light Blue","filename":"supreme-light-blue-red-waistband.webp","code":"SRG-LB-BS","legacy":"BS11"}]);
 function normalizeCategoryName(category = "") {
   const raw = String(category || "").trim();
   if (!raw) return "UNCATEGORIZED";
@@ -741,6 +743,11 @@ function initShop() {
       }
       if (source.name && item.name !== source.name) {
         item.name = source.name;
+        cartWasRepaired = true;
+      }
+      if (repairedCategory === "BOYSHORTS" && (item.code !== (source.code || "") || item.sku !== (source.sku || ""))) {
+        item.code = source.code || "";
+        item.sku = source.sku || "";
         cartWasRepaired = true;
       }
       const sourceImage = toCDN((source.images && source.images[0]) || source.image_url || "");
@@ -1483,6 +1490,38 @@ function initAdmin() {
 
   let stagedImages = [];
   let authReady = false;
+  let boyshortMigrationAttempted = false;
+
+  // Owner-requested, bounded migration of the eleven previously imported codes.
+  // Only exact matching legacy Boyshorts records are changed, never other products.
+  async function migrateBoyshortCodes(list) {
+    if (boyshortMigrationAttempted) return list;
+    boyshortMigrationAttempted = true;
+    const status = $('#boyshortImportStatus');
+    let changed = 0;
+    const problems = [];
+    for (const {name, code, legacy} of BOYSHORT_VARIANTS) {
+      const hasCode = (p, target) => [p.code, p.sku].some(v => String(v || '').trim().toUpperCase() === target);
+      const candidates = list.filter(p => normalizeCategoryName(p.category) === 'BOYSHORTS' && p.name === name && hasCode(p, legacy));
+      if (!candidates.length) continue;
+      if (candidates.length !== 1 || list.some(p => String(p.id) !== String(candidates[0].id) && hasCode(p, code))) {
+        problems.push('Code conflict: ' + code); continue;
+      }
+      const p = candidates[0];
+      const {error} = await sb.updateProduct(p.id, {code, sku: code});
+      if (error) problems.push(code + ': ' + error.message);
+      else changed++;
+    }
+    if (!changed && !problems.length) return list;
+    const {data, error} = await sb.listProducts(true);
+    if (error || !Array.isArray(data)) {
+      if (status) status.textContent = 'Code update attempted; reload to verify. ' + problems.join('; ');
+      return list;
+    }
+    const remaining = BOYSHORT_VARIANTS.filter(v => data.some(p => normalizeCategoryName(p.category) === 'BOYSHORTS' && p.name === v.name && [p.code,p.sku].some(s => String(s || '').toUpperCase() === v.legacy)));
+    if (status) status.textContent = remaining.length || problems.length ? 'Code migration incomplete: ' + remaining.length + ' legacy designs remain. ' + problems.join('; ') : 'Boyshort codes updated successfully (' + changed + ' designs).';
+    return data;
+  }
 
   // Hide admin panel until the server confirms an authenticated admin session.
   if (adminApp) {
@@ -1646,7 +1685,7 @@ function initAdmin() {
     }
 
     setMsg('');
-    const list = data || [];
+    const list = await migrateBoyshortCodes(data || []);
     if (!list.length) {
       adminProducts.innerHTML = '<p>No products yet.</p><button type="button" class="btn btn--solid" id="importCatalogBtn">Import my 232 products</button>';
       document.getElementById('importCatalogBtn').addEventListener('click', async e => {
@@ -1762,13 +1801,17 @@ function initAdmin() {
       if (!sessionData?.session) throw new Error('Please log in first.');
       const { data: existing, error: listError } = await sb.listProducts(true);
       if (listError || !Array.isArray(existing)) throw new Error(listError?.message || 'Could not load catalog.');
-      const variants = [["CK – Gray","ck-gray.webp"],["CK – Pink","ck-pink.webp"],["CK – Royal Blue","ck-royal-blue.webp"],["Jordan – Gray","jordan-gray-white-waistband.webp"],["Jordan – Star Print Red","jordan-star-print-red-waistband.webp"],["Jordan – Star Print White","jordan-star-print-white-waistband.webp"],["Lacoste – Light Blue","lacoste-light-blue-green-waistband.webp"],["Pro Club – Navy","pro-club-navy.webp"],["Pro Club – Pink","pro-club-pink.webp"],["Supreme – Black","supreme-black-red-waistband.webp"],["Supreme – Light Blue","supreme-light-blue-red-waistband.webp"]];
-      for (const [index, [name, filename]] of variants.entries()) {
-        const code = 'BS' + String(index + 1).padStart(2, '0');
+      for (const {name, filename, code, legacy} of BOYSHORT_VARIANTS) {
         const image = new URL('./images/replacements/tanks/' + filename, location.href).href;
-        const match = existing.find(p => [p.sku, p.code].some(v => String(v || '').trim().toUpperCase() === code));
-        if (match) {
-          if (normalizeCategoryName(match.category) !== 'BOYSHORTS' || match.name !== name) throw new Error('SKU conflict: ' + code);
+        const matches = existing.filter(p => [p.sku, p.code].some(v => [code, legacy].includes(String(v || '').trim().toUpperCase())));
+        if (matches.length) {
+          if (matches.length !== 1 || normalizeCategoryName(matches[0].category) !== 'BOYSHORTS' || matches[0].name !== name) throw new Error('SKU conflict: ' + code);
+          const match = matches[0];
+          if (match.code !== code || match.sku !== code) {
+            status.textContent = 'Updating ' + legacy + ' → ' + code + '…';
+            const { error } = await sb.updateProduct(match.id, {code, sku: code});
+            if (error) throw new Error(code + ': ' + error.message);
+          }
           skipped++;
           continue;
         }
