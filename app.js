@@ -103,20 +103,23 @@ function isNovemberSaleActive(date = new Date()) {
   return dateKey >= NOVEMBER_SALE.startDatePH && dateKey <= NOVEMBER_SALE.endDatePH;
 }
 
-function showNovemberSalePopup() {
+function showDecemberSalePopup() {
   // Show on every shop page load while the sale is active. No localStorage/sessionStorage on purpose.
-  if (!isNovemberSaleActive() || document.getElementById("designerBoxerSalePopup")) return;
+  if (!DECEMBER_DEALS || document.getElementById("designerBoxerSalePopup")) return;
 
   if (!document.getElementById("designerBoxerSalePopupStyles")) {
     const style = document.createElement("style");
     style.id = "designerBoxerSalePopupStyles";
     style.textContent = `
       .designerSalePopup{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-      .designerSalePopup__card{position:relative;width:min(430px,100%);background:#0b0b0b;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 80px rgba(0,0,0,.55);padding:34px 28px 28px;text-align:center;color:#fff}
+      .designerSalePopup__card{position:relative;box-sizing:border-box;max-height:calc(100dvh - 40px);overflow:auto;width:min(430px,100%);background:#0b0b0b;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 80px rgba(0,0,0,.55);padding:34px 28px 28px;text-align:center;color:#fff}
       .designerSalePopup__closeX{position:absolute;top:13px;right:14px;width:34px;height:34px;border:0;background:transparent;color:rgba(255,255,255,.65);font-size:24px;line-height:1;cursor:pointer}
       .designerSalePopup__eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:12px}
       .designerSalePopup__title{font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:.06em;text-transform:uppercase;margin:0 0 24px}
-      .designerSalePopup__product{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72);margin-bottom:8px}
+      .designerSalePopup__deal{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;text-align:left;padding:13px 0;border-top:1px solid #333}
+      .designerSalePopup__deal strong{white-space:nowrap}
+      .designerSalePopup__deal small{display:block;color:#ccc;margin-top:4px}
+      .designerSalePopup__deal:last-of-type{margin-bottom:12px}
       .designerSalePopup__price{font-size:clamp(42px,11vw,64px);font-weight:950;letter-spacing:-.04em;line-height:.95;margin-bottom:18px}
       .designerSalePopup__until{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.78);margin-bottom:7px}
       .designerSalePopup__sub{font-size:13px;line-height:1.55;color:rgba(255,255,255,.58);margin:0 auto 24px;max-width:310px}
@@ -138,12 +141,15 @@ function showNovemberSalePopup() {
   popup.innerHTML = `
     <div class="designerSalePopup__card">
       <button class="designerSalePopup__closeX" type="button" data-sale-close aria-label="Close sale notice">×</button>
-      <div class="designerSalePopup__eyebrow">Limited Time Offer</div>
-      <h2 class="designerSalePopup__title" id="designerSaleTitle">11.11 Sale</h2>
-      <div class="designerSalePopup__product">November 10–13 · From 1 pc</div>
-      <div class="designerSalePopup__sub">• Designer Boxers — ONLY ₱29 EACH<br>• Tank Tops — STARTING AT ₱43<br>• Branded Tees — ONLY ₱170 EACH<br>• Iced Out Earrings — STARTING AT ₱12</div>
-      <div class="designerSalePopup__until">Ends November 13 · 11:59 PM Philippine time</div>
-      <p class="designerSalePopup__sub">Shop now before prices go back up.</p>
+      <div class="designerSalePopup__eyebrow">Wholesale Madness</div>
+      <h2 class="designerSalePopup__title" id="designerSaleTitle">12.12 Sale</h2>
+      <div style="margin-bottom:22px">
+        <div class="designerSalePopup__deal"><span>All Boxers</span><strong>₱32 each</strong></div>
+        <div class="designerSalePopup__deal"><span>Boxers · 200+ pcs<small>Mix and match designs</small></span><strong>₱29 each</strong></div>
+        <div class="designerSalePopup__deal"><span>Boyshorts<small>Minimum 10 pcs</small></span><strong>₱32 each</strong></div>
+        <div class="designerSalePopup__deal"><span>Branded Shirts</span><strong>₱170 each</strong></div>
+        <div class="designerSalePopup__deal"><span>Business Bundles</span><strong>₱1,700 each</strong></div>
+      </div>
       <div class="designerSalePopup__actions">
         <button class="designerSalePopup__btn designerSalePopup__btn--primary" type="button" data-sale-shop>Shop Now</button>
         <button class="designerSalePopup__btn designerSalePopup__btn--ghost" type="button" data-sale-close>Close</button>
@@ -160,6 +166,7 @@ function showNovemberSalePopup() {
     document.body.style.overflow = previousOverflow;
   };
 
+  popup.addEventListener("keydown", (e) => { if (e.key === "Escape") closePopup(); });
   popup.querySelectorAll("[data-sale-close]").forEach((btn) => btn.addEventListener("click", closePopup));
   popup.addEventListener("click", (e) => {
     if (e.target === popup) closePopup();
@@ -622,7 +629,7 @@ function addToCart(prod, qty, selectedSize = "", selectedColor = "") {
 function initShop() {
   loadCart();
   wireCartUI();
-  showNovemberSalePopup();
+  showDecemberSalePopup();
 
   const sb = getBackend(); // Use the safe getter
   const grid = $("#productsGrid");
