@@ -57,6 +57,7 @@ function initLanding() {
 // ---------------- SOLD OUT + DATA-DRIVEN WHOLESALE PRICING ----------------
 const PRICING_GROUPS = Object.freeze({
   NONE: "NONE",
+  SALE_BUNDLES: "SALE_BUNDLES",
   BRANDED_SHIRTS: "BRANDED_SHIRTS",
   BOYSHORTS: "BOYSHORTS",
   BOXERS_STANDARD: "BOXERS_STANDARD",
@@ -176,7 +177,7 @@ function showNovemberSalePopup() {
   popup.querySelector("[data-sale-shop]")?.focus();
 }
 
-const PRICING_RULES = Object.freeze({
+const REGULAR_RULES = Object.freeze({
   BOYSHORTS: {
     label: "Boyshorts",
     minimum: 1,
@@ -328,13 +329,37 @@ function earringCaseLabel(prod) {
   return option ? (option === "no_case" ? "No case" : "With crystal case") : "";
 }
 
+// Manual promotion: turn off when the owner ends the sale.
+const DECEMBER_DEALS = true;
+const PRICING_RULES = DECEMBER_DEALS ? Object.freeze({
+  ...REGULAR_RULES,
+  BOXERS_STANDARD: { label: "Boxers", minimum: 1, sale: true, tiers: [
+    {min: 1, max: 199, price: 32, label: "1–199 mixed boxers"},
+    {min: 200, max: Infinity, price: 29, label: "200+ mixed boxers"}
+  ] },
+  BOYSHORTS: { ...REGULAR_RULES.BOYSHORTS, sale: true, tiers: [
+    {min: 10, max: Infinity, price: 32, label: "10+ mixed boyshorts"}
+  ] },
+  BRANDED_SHIRTS: { label: "Branded Shirts", sale: true, minimum: 1, tiers: [
+    {min: 1, max: Infinity, price: 170, label: "1+ shirts"}
+  ] },
+  SALE_BUNDLES: { label: "Business Bundles", sale: true, minimum: 1, tiers: [
+    {min: 1, max: Infinity, price: 1700, label: "1+ bundles"}
+  ] }
+}) : REGULAR_RULES;
+
 function inferPricingGroup(prod = {}) {
+  if (DECEMBER_DEALS) {
+    const cat = normalizeCategoryName(prod.category);
+    if (cat === "BOXERS") return PRICING_GROUPS.BOXERS_STANDARD;
+    if (cat === "BUSINESS BUNDLES") return PRICING_GROUPS.SALE_BUNDLES;
+  }
   // Keep this category independent of boxers and compatible with existing API pricing enums.
   if (normalizeCategoryName(prod?.category) === "BOYSHORTS") return PRICING_GROUPS.BOYSHORTS;
   const caseOption = getEarringCase(prod);
   if (caseOption) return caseOption === "no_case" ? PRICING_GROUPS.EARRINGS_NO_CASE : PRICING_GROUPS.EARRINGS;
   // Apply shirt tiers to existing and new branded shirts, including stored NONE rows.
-  // Business bundles retain their separate fixed bundle prices.
+  // Bundles never contribute to the shirt count.
   if (normalizeCategoryName(prod?.category) === "BRANDED SHIRTS") return PRICING_GROUPS.BRANDED_SHIRTS;
   // When pricing_group exists in the database, respect it exactly — including NONE.
   // Fallback inference is only for older rows/files where the field is absent.
@@ -492,7 +517,7 @@ function getUnitPriceForProduct(prod, qty) {
   const cleanSize = String(prod?.selected_size || "").trim();
   const key = String(prod?.cart_key || getCartItemKey(prod?.id, cleanSize, prod?.selected_color || "", getEarringCase(prod)));
   const existing = cart.items.find((item) => String(item.cart_key || getCartItemKey(item.id, item.selected_size || "", item.selected_color || "", getEarringCase(item))) === key);
-  const projectedQty = getTotalPricingGroupQty(group, Number(qty) || 0, existing ? key : "");
+  const projectedQty = getTotalPricingGroupQty(group, Number(qty) || 0, rule.sale ? "" : (existing ? key : ""));
   return getPricingGroupUnitPrice(group, projectedQty);
 }
 
@@ -736,6 +761,10 @@ function initShop() {
 
       const repairedGroup = inferPricingGroup({ ...source, selected_case: item.selected_case });
       const repairedCategory = getProductCategory(source);
+      if (repairedGroup === "NONE" && item.price !== Number(source.price)) {
+        item.price = Number(source.price);
+        cartWasRepaired = true;
+      }
       if (item.pricing_group !== repairedGroup || item.category !== repairedCategory) {
         item.pricing_group = repairedGroup;
         item.category = repairedCategory;
@@ -851,7 +880,7 @@ function initShop() {
     const cleanSize = String(selectedSize || '').trim();
     const key = getCartItemKey(currentProd.id, cleanSize, selectedColor, getEarringCase(currentProd));
     const existing = cart.items.find((item) => String(item.cart_key || getCartItemKey(item.id, item.selected_size || '', item.selected_color || "", getEarringCase(item))) === key);
-    const projectedTotal = getTotalPricingGroupQty(group, q, existing ? key : '');
+    const projectedTotal = getTotalPricingGroupQty(group, q, rule.sale ? '' : (existing ? key : ''));
     const saleActive = getNovemberSalePrice(group, projectedTotal) !== null;
     const price = getPricingGroupUnitPrice(group, projectedTotal);
     currentProd.price = price;
@@ -866,6 +895,11 @@ function initShop() {
         }).join('');
 
     box.hidden = false;
+    if (group === PRICING_GROUPS.SALE_BUNDLES) {
+      if (pPrice) pPrice.textContent = money(price) + " / bundle";
+      box.innerHTML = '<div class="wholesalePricing__title">Sale Pricing</div><div class="wholesalePricing__note">Quantity 1 means one complete bundle.</div>';
+      return;
+    }
     box.innerHTML = saleActive
       ? `
         <div class="wholesalePricing__title">${escapeHtml(NOVEMBER_SALE.label)}</div>
@@ -873,7 +907,7 @@ function initShop() {
         <div class="wholesalePricing__note">Sale runs November 10–13 (Philippine time). Current group total: ${projectedTotal} pcs. Regular pricing resumes automatically on November 14.</div>
       `
       : `
-        <div class="wholesalePricing__title">Wholesale Pricing</div>
+        <div class="wholesalePricing__title">${rule.sale ? "Sale Pricing" : "Wholesale Pricing"}</div>
         ${rows}
         <div class="wholesalePricing__note">Tier is based on all ${escapeHtml(rule.label.toLowerCase())} in cart. Current total after adding: ${projectedTotal} pcs${rule.orderMinimum ? ` · Minimum order: ${rule.orderMinimum} total pcs` : ''}</div>
       `;
