@@ -337,7 +337,7 @@ function earringCaseLabel(prod) {
 }
 
 // Manual promotion: turn off when the owner ends the sale.
-const DECEMBER_DEALS = true;
+const DECEMBER_DEALS = false;
 const PRICING_RULES = DECEMBER_DEALS ? Object.freeze({
   ...REGULAR_RULES,
   BOXERS_STANDARD: { label: "Boxers", minimum: 1, sale: true, tiers: [
