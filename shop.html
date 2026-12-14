@@ -231,9 +231,20 @@
 (() => {
   const api = window.TwoFlyAPI;
   const list = api.listProducts;
+  // Checkout uses the same public catalog the customer is viewing.
+  // Keep missing IDs absent so the existing cart removes unavailable items.
+  let publicCatalog;
+  api.checkAvailability = async function(ids) {
+    if (!publicCatalog) return {data:null, error:{message:'Catalog is loading'}};
+    const result = await publicCatalog;
+    if (result.error || !Array.isArray(result.data)) return result;
+    const wanted = new Set(ids.map(String));
+    return {data:result.data.filter(p => wanted.has(String(p.id))), error:null};
+  };
   api.listProducts = async function(admin) {
     if (admin) return list(admin);
-    const result = await list(false);
+    publicCatalog = list(false);
+    const result = await publicCatalog;
     if (result.error && !document.getElementById('requestShop')) openRequests();
     return result;
   };
