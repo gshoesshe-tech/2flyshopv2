@@ -227,6 +227,94 @@
   </div>
 
 
+<script>
+(() => {
+  const api = window.TwoFlyAPI;
+  const list = api.listProducts;
+  api.listProducts = async function(admin) {
+    if (admin) return list(admin);
+    const result = await list(false);
+    if (result.error && !document.getElementById('requestShop')) openRequests();
+    return result;
+  };
+  function openRequests(){
+    const inventory = {"BUSINESS BUNDLES":{"CH-SWEAT-BUNDLE":"","NE-BUNDLE":"","STUSSY-BUNDLE":"/images/replacements/branded-shirts/STUSSY-ASSORTED-COLORS.webp","HUMAN-BUNDLE":"/images/replacements/branded-shirts/HUMAN-MADE-ASSORTED-COLORS.webp","SUP-BUNDLE":"/images/replacements/branded-shirts/SUPREME-ASSORTED-COLORS.webp","HELL-BUNDLE":"/images/replacements/branded-shirts/HELLSTAR-ASSORTED-COLORS.webp","TRAP-BUNDLE":"/images/replacements/branded-shirts/TRAPSTAR-ASSORTED-COLORS.webp","CORTEIZ-BUNDLE":"/images/replacements/branded-shirts/CORTEIZ-ASSORTED-COLORS.webp","CH-BUNDLE":"/images/replacements/branded-shirts/CHROME-HEARTS-ASSORTED-COLORS.webp","CARHARTT-BUNDLE":"/images/replacements/branded-shirts/CARHARTT-ASSORTED-COLORS.webp","BATHING-BUNDLE":""},"BOYSHORTS":{"SRG-LB-BS":"/images/replacements/tanks/supreme-light-blue-red-waistband.webp","SRG-B-BS":"/images/replacements/tanks/supreme-black-red-waistband.webp","PC-P-BS":"/images/replacements/tanks/pro-club-pink.webp","PC-NB-BS":"/images/replacements/tanks/pro-club-navy.webp","L-LB-BS":"/images/replacements/tanks/lacoste-light-blue-green-waistband.webp","JW-B-STAR-BS":"/images/replacements/tanks/jordan-star-print-white-waistband.webp","JR-B-STAR-BS":"/images/replacements/tanks/jordan-star-print-red-waistband.webp","JW-G-BS":"/images/replacements/tanks/jordan-gray-white-waistband.webp","CK-OG-RB-BS":"/images/replacements/tanks/ck-royal-blue.webp","CK-OG-P-BS":"/images/replacements/tanks/ck-pink.webp","CK-OG-G-BS":"/images/replacements/tanks/ck-gray.webp"},"SHORTS":{"CH-S":"/images/replacements/Chrome Hearts Shorts Collection Cascade (3).png","BBC-S":""},"BRANDED SHIRTS":{"CH-TEES":"","HUMAN-TEES":"","STUSSY-TEES":"/images/replacements/branded-shirts/Stussy 40-shirt flat-lay catalog (1).png","HELLSTAR-TEES":"/images/replacements/branded-shirts/Hellstar 29-shirt studio catalog (1).png","WIP-TEES":"/images/replacements/branded-shirts/Carhartt shirt catalog collage (1).png","APE-TEES":"/images/replacements/branded-shirts/bape.png","SUPREME-TEES":"/images/replacements/branded-shirts/SUPREME SHIRTS.png","TRAPSTAR-TEES":"/images/replacements/branded-shirts/trapstar.png","CORTEIZ-TEES":""},"TANK TOPS":{"SUP-BW":"/images/replacements/tanks/SUP-BW.png","SUP-WB":"/images/replacements/tanks/SUP-WB.png","SUP-R":"/images/replacements/tanks/SUP-R.png","SUP-G":"/images/replacements/tanks/SUP-G.png","SUP-W":"/images/replacements/tanks/SUP-W.png","SUP-B":"/images/replacements/tanks/SUP-B.png","NY-R":"/images/replacements/tanks/NY-R.jpg","NY-G":"/images/replacements/tanks/NY-G.jpg","NY-W":"/images/replacements/tanks/NY-W.jpg","NY-B":"/images/replacements/tanks/NY-B.jpg","NIKE-CAMOU":"/images/replacements/tanks/NIKE-CAMOU.webp","OG-R":"/images/replacements/tanks/OG-R.webp","ALL-CAMOU-JD":"/images/replacements/tanks/ALL-CAMOU-JD.webp","ALL-CAMOU-NIKE":"/images/replacements/tanks/ALL-CAMOU-NIKE.webp","OG-RB-JORDAN":"/images/replacements/tanks/OG-RB-JORDAN.webp","OG-R-NIKE":"/images/replacements/tanks/OG-R-NIKE.webp","OG-BW-NIKE":"/images/replacements/tanks/OG-BW-NIKE.webp","OG-WR-JORDAN":"/images/replacements/tanks/OG-WR-JORDAN.webp","OG-R-JORDAN":"/images/replacements/tanks/OG-R-JORDAN.webp","OG-B-JORDAN":"/images/replacements/tanks/OG-B-JORDAN.webp","OG-W-JORDAN":"/images/replacements/tanks/OG-W-JORDAN.webp","OG-G-NIKE":"/images/replacements/tanks/OG-G-NIKE.webp","OG-B-NIKE":"/images/replacements/tanks/OG-B-NIKE.webp","OG-W-NIKE":"/images/replacements/tanks/OG-W-NIKE.webp","OG-G":"/images/replacements/tanks/OG-G.webp","OG-W":"/images/replacements/tanks/OG-W.webp","OG-B":"/images/replacements/tanks/OG-B.webp"},"BOXERS":{"AND1-G":"/images/replacements/AND1-G.png","AND1-W":"/images/replacements/AND1-W.png","AND1":"/images/replacements/AND1.png","CH-B":"/images/replacements/CH-B.png","CH-G":"/images/replacements/CH-G.png","CH-R":"/images/replacements/CH-R.png","CH-W":"/images/replacements/CH-W.png","CK-OG-B":"/images/replacements/CK-OG-B.png","CK-OG-G":"/images/replacements/CK-OG-G.png","CK-OG-R":"/images/replacements/CK-OG-R.png","CK-OG-W":"/images/replacements/CK-OG-W.png","CORTEIZ-B":"/images/replacements/CORTEIZ-B.png","CORTEIZ-W":"/images/replacements/CORTEIZ-W.png","GO-B":"/images/replacements/GO-B.jpg","GO-W":"/images/replacements/GO-W.jpg","HELLSTAR-B":"/images/replacements/HELLSTAR-B.png","HELLSTAR-W":"/images/replacements/HELLSTAR-W.png","JB-B":"/images/replacements/JB-B.png","JB-W":"/images/replacements/JB-W.png","JG-B":"/images/replacements/JG-B.png","JG-G":"/images/replacements/JG-G.png","JG-W":"/images/replacements/JG-W.png","JR-B":"/images/replacements/JR-B.png","JR-R":"/images/replacements/JR-R.png","JR-W":"/images/replacements/JR-W.png","L-B":"/images/replacements/L-B.png","L-GR":"/images/replacements/L-GR.png","NIKE-R":"/images/replacements/NIKE-R.png","NIKE":"/images/replacements/NIKE.png","PC-B":"/images/replacements/PC-B.png","PC-W":"/images/replacements/PC-W.png","SBG-B":"/images/replacements/SBG-B.jpg","SBG-G":"/images/replacements/SBG-G.png","SBG-R":"/images/replacements/SBG-R.png","SBG-W":"/images/replacements/SBG-W.png","SHAKA-B":"/images/replacements/SHAKA-B.png","SHAKA-W":"/images/replacements/SHAKA-W.png","SRG-B":"/images/replacements/SRG-B.jpg","SRG-G":"/images/replacements/SRG-G.png","SRG-R":"/images/replacements/SRG-R.png","SRG-W":"/images/replacements/SRG-W.png","STUNNA-B":"/images/replacements/STUNNA-B.png","STUNNA-W":"/images/replacements/STUNNA-W.png","SUCK-B":"/images/replacements/SUCK-B.png","SUCK-W":"/images/replacements/SUCK-W.png","TRAPSTAR-B":"/images/replacements/TRAPSTAR-B.png","TRAPSTAR-W":"/images/replacements/TRAPSTAR-W.png","V-G":"/images/replacements/V-G.png","V-R":"/images/replacements/V-R.png","VERSACE-B":"/images/replacements/VERSACE-B.png","VERSACE-W":"/images/replacements/VERSACE-W.png","LACOSTE-W":"/images/replacements/lacoste-w.png"},"EARRINGS":{"A1":"/images/replacements/earrings/A1 (2).png","A2":"/images/replacements/earrings/A2 (1).png","A3":"/images/replacements/earrings/A3.png","A4":"/images/replacements/earrings/A4 (1).png","A5":"/images/replacements/earrings/A5.png","A6":"/images/replacements/earrings/A6 (1).png","B1":"/images/replacements/earrings/B1-1.webp","B3":"/images/replacements/earrings/B3-1.webp","B5":"/images/replacements/earrings/B5-1.webp","DIAMOND BLOCK STUDS":"/images/replacements/earrings/Diamond Block Studs (2).png","FROSTED ROUND STUDS":"/images/replacements/earrings/Frosted Round Studs (2).png","P1":"/images/replacements/earrings/P1-1.webp","P10":"/images/replacements/earrings/P10-1.webp","P11":"/images/replacements/earrings/P11-1.webp","P12":"/images/replacements/earrings/P12-1.webp","P13":"/images/replacements/earrings/P13-1.webp","P14":"/images/replacements/earrings/P14-1.webp","P15":"/images/replacements/earrings/P15-1.webp","P16":"/images/replacements/earrings/P16-1.webp","P17":"/images/replacements/earrings/P17-1.webp","P18":"/images/replacements/earrings/P18-1.webp","P19":"/images/replacements/earrings/P19-1.webp","P2":"/images/replacements/earrings/P2-1.webp","P20":"/images/replacements/earrings/P20-1.webp","P21":"/images/replacements/earrings/P21-1.webp","P22":"/images/replacements/earrings/P22-1.webp","P23":"/images/replacements/earrings/P23-1.webp","P24":"/images/replacements/earrings/P24-1.webp","P25":"/images/replacements/earrings/P25-1.webp","P26":"/images/replacements/earrings/P26-1.webp","P27":"/images/replacements/earrings/P27-1.webp","P28":"/images/replacements/earrings/P28-1.webp","P29":"/images/replacements/earrings/P29-1.webp","P3":"/images/replacements/earrings/P3-1.webp","P30":"/images/replacements/earrings/P30-1.webp","P31":"/images/replacements/earrings/P31-1.webp","P32":"/images/replacements/earrings/P32-1.webp","P33":"/images/replacements/earrings/P33-1.webp","P34":"/images/replacements/earrings/P34-1.webp","P35":"/images/replacements/earrings/P35-1.webp","P36":"/images/replacements/earrings/P36-1.webp","P38":"/images/replacements/earrings/P38-1.webp","P39":"/images/replacements/earrings/P39-1.webp","P4":"/images/replacements/earrings/P4-1.webp","P40":"/images/replacements/earrings/P40-1.webp","P41":"/images/replacements/earrings/P41-1.webp","P43":"/images/replacements/earrings/P43-1.webp","P44":"/images/replacements/earrings/P44-1.webp","P45":"/images/replacements/earrings/P45-1.webp","P46":"/images/replacements/earrings/P46-1.webp","P48":"/images/replacements/earrings/P48-1.webp","P49":"/images/replacements/earrings/P49-1.webp","P5":"/images/replacements/earrings/P5-1.webp","P50":"/images/replacements/earrings/P50-1.webp","P51":"/images/replacements/earrings/P51-1.webp","P52":"/images/replacements/earrings/P52.png","P53":"/images/replacements/earrings/P53-1.webp","P54":"/images/replacements/earrings/P54-1.webp","P55":"/images/replacements/earrings/P55-1.webp","P56":"/images/replacements/earrings/P56-1.webp","P57":"/images/replacements/earrings/P57-1.webp","P58":"/images/replacements/earrings/P58-1.webp","P59":"/images/replacements/earrings/P59-1.webp","P6":"/images/replacements/earrings/P6-1.webp","P65":"/images/replacements/earrings/P65.png","P66":"/images/replacements/earrings/P66.png","P67":"/images/replacements/earrings/P67 (1).png","P68":"/images/replacements/earrings/P68 (1).png","P69":"/images/replacements/earrings/P69 (1).png","P7":"/images/replacements/earrings/P7-1.webp","P8":"/images/replacements/earrings/P8-1.webp","P9":"/images/replacements/earrings/P9-1.webp","TRINITY STUD EARRINGS":"/images/replacements/earrings/Trinity Stud Earrings (2).png","P61":"/images/replacements/earrings/p61 (1).png"}};
+    const page = document.createElement('main');
+    page.id='requestShop';
+    page.innerHTML = `
+      <style>
+      body.page-shop:has(#requestShop)>:not(#requestShop){display:none!important}
+      #requestShop{max-width:1080px;margin:auto;padding:20px 16px 110px;color:white;background:black;font:15px/1.5 system-ui}
+      #requestShop button,#requestShop a,#requestShop input,#requestShop textarea{font:inherit;padding:10px;color:white;background:#111;border:1px solid #444;box-sizing:border-box}
+      #requestShop button,#requestShop a{cursor:pointer;font-weight:bold;text-decoration:none;display:inline-block}
+      #requestShop nav{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0}
+      #requestShop nav button{font-size:12px}
+      #requestShop button[aria-pressed=true],#requestShop .gold{background:#cda64b;color:#080808}
+      #requestShop .refs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(140px,45%),1fr))}
+      #requestShop label{display:block;overflow-wrap:anywhere;font-size:13px;font-weight:bold}
+      #requestShop img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#151515;margin-bottom:8px}
+      #requestShop input,#requestShop textarea{width:100%;font-size:16px;margin:6px 0 12px}
+      #requestShop .review{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92%,480px);z-index:20}
+      #requestShop h1{font-size:23px;font-weight:900;margin:0}
+      </style>
+      <h1>2FLY!GALLERIA</h1>
+      <p style="color:#cda64b;font-weight:bold">TEMPORARY ORDER REQUESTS</p>
+      <p>Live stock is unavailable. Photos and codes are for reference only. Pili ng items, enter quantities, then send your list to 2fly.wholesale. We'll confirm stock and prices before payment.</p>
+      <a href="/shop">Retry live shop</a>
+      <nav aria-label="Categories"></nav>
+      <div class="refs"></div>
+      <button class="review gold">REVIEW REQUEST</button>
+      <section style="padding-top:20px">
+      <h2>Request only</h2>
+      <label>Sizes, colors, earring cases or other items<textarea rows="3" placeholder="Example: NE-BUNDLE x1, assorted sizes"></textarea></label>
+      <label>Your message<textarea readonly rows="7"></textarea></label>
+      <button class="gold">1. COPY REQUEST</button>
+      <a target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/profile.php?id=61594492827615">2. OPEN 2FLY.WHOLESALE</a>
+      <p role="status">Paste and send your request in Messenger. This page does not submit orders.</p>
+      </section>`;
+    document.body.append(page);
+    for(const el of document.querySelectorAll('body > header,body > section,body > footer'))el.style.display='none';
+    const nav=page.querySelector('nav'), grid=page.querySelector('.refs'), review=page.querySelector('.review');
+    const [notes,message]=page.querySelectorAll('textarea'), status=page.querySelector('[role=status]');
+    const lines=new Map();
+    try {
+      for(const it of JSON.parse(localStorage.getItem('cart_v1')||'[]')){
+        const key=it.code||it.name;
+        if(key) notes.value+=key+' x'+(it.qty||it.quantity||1)+' '+[it.size,it.color,it.selected_case].filter(Boolean).join(' ')+'\n';
+      }
+    }catch{}
+    function refresh(){
+      message.value=['2FLY.GALLERIA — STOCK & PRICE REQUEST',...lines.values(),notes.value.trim(),'Please confirm availability and total before payment.'].filter(Boolean).join('\n');
+      review.textContent='REVIEW REQUEST ('+lines.size+')';
+      status.textContent='Paste and send your request in Messenger. This page does not submit orders.';
+    }
+    notes.oninput=refresh;
+    review.onclick=()=>page.querySelector('section').scrollIntoView();
+    page.querySelector('section button').onclick=async()=>{
+      if(!lines.size&&!notes.value.trim()){status.textContent='Add quantities or type an item first.';return}
+      try{await navigator.clipboard.writeText(message.value);status.textContent='Copied! Open 2fly.wholesale, paste and send.'}
+      catch{message.focus();message.select();status.textContent='Copy the selected text, then paste it into Messenger.'}
+    };
+    for(const [category,items] of Object.entries(inventory)){
+      const tab=document.createElement('button');tab.textContent=category;nav.append(tab);
+      tab.onclick=()=>{
+        for(const b of nav.children)b.setAttribute('aria-pressed',String(b===tab));
+        grid.replaceChildren();
+        for(const [code,photo] of Object.entries(items)){
+          const label=document.createElement('label');
+          if(photo){const img=new Image();img.loading='lazy';img.alt='';img.onerror=()=>img.remove();img.src=photo;label.append(img)}
+          const key='['+category+'] '+code;
+          const qty=document.createElement('input');qty.type='number';qty.min=0;qty.placeholder='Qty';qty.inputMode='numeric';
+          qty.value=lines.get(key)?.split(' x').pop()||'';
+          qty.oninput=()=>{if(qty.validity.valid&&qty.valueAsNumber>0)lines.set(key,key+' x'+qty.valueAsNumber);else lines.delete(key);refresh()};
+          label.append(code,qty);grid.append(label);
+        }
+      };
+    }
+    nav.firstChild.click();refresh();
+  }
+})();
+</script>
 </body>
 </html>
 
