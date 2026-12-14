@@ -716,7 +716,7 @@ function initShop() {
     pills.forEach(x => x.classList.remove("is-active"));
     p.classList.add("is-active");
     activeFilter = p.dataset.filter || "ALL";
-    renderProducts(currentProducts, activeFilter);
+    if (catalogReady) renderProducts(currentProducts, activeFilter);
 
     closeProductsDropdown();
     if (productsToggle) {
@@ -736,6 +736,7 @@ function initShop() {
   // app.js no longer creates separate Nike/Jordan/Patch category buttons.
 
   let currentProducts = [];
+  let catalogReady = false;
 
   async function fetchProducts() {
     if (!sb) {
@@ -745,14 +746,24 @@ function initShop() {
       return;
     }
 
+    empty.hidden = false;
+    empty.setAttribute("role", "status");
+    empty.textContent = "Loading products…";
     const { data, error } = await sb.listProducts();
 
-    if (error) {
-      console.error(error);
-      empty.hidden = false;
-      empty.textContent = "Error loading products.";
+    if (error || !Array.isArray(data)) {
+      console.error(error || "Invalid catalog response");
+      empty.textContent = "Products are temporarily unavailable. Your cart is saved. ";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Try again";
+      retry.style.cssText = "padding:12px 20px;background:white;color:black;cursor:pointer;border:none;font-weight:bold";
+      retry.addEventListener("click", fetchProducts, {once:true});
+      empty.append(retry);
       return;
     }
+    catalogReady = true;
+    empty.textContent = "No products yet.";
 
     currentProducts = (data || [])
       .filter(p => (p.status || "active") === "active" && normalizeCategoryName(p.category) !== "CRYSTAL CASE");
